@@ -27,6 +27,15 @@ describe('buildVegaSavedVis', () => {
     expect(savedVis.title).toBe('');
     expect(savedVis.description).toBe('');
   });
+
+  it('stores the panel query and filters in the search source', () => {
+    const searchSource = {
+      query: { query: 'geo.dest : "CN"', language: 'kuery' },
+      filter: [{ meta: { key: 'host.name' }, query: { match_phrase: { 'host.name': 'a' } } }],
+    };
+
+    expect(buildVegaSavedVis({ spec: '{}' }, searchSource).data.searchSource).toEqual(searchSource);
+  });
 });
 
 describe('normalizeVegaConfig', () => {

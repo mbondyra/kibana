@@ -139,4 +139,25 @@ describe('createVisualizationAttachmentType format()', () => {
       'ES|QL: FROM legacy'
     );
   });
+
+  it('lists the query and filters stored on the panel', async () => {
+    const query = { expression: 'geo.dest : "CN"', language: 'kql' };
+    const value = await describeAttachment({
+      renderer: 'vega',
+      query: 'requests to CN',
+      visualization: { spec: '{}', query },
+    });
+
+    expect(value).toContain(`Panel query and filters: ${JSON.stringify({ query })}`);
+  });
+
+  it('leaves out the panel line when the panel has no query or filters', async () => {
+    const value = await describeAttachment({
+      renderer: 'vega',
+      query: 'all requests',
+      visualization: { spec: '{}', filters: [] },
+    });
+
+    expect(value).not.toContain('Panel query and filters');
+  });
 });

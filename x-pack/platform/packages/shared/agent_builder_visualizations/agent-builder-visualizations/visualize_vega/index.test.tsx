@@ -16,7 +16,9 @@ import type { VisualizationServices } from '../services';
 interface ParentApi {
   query$: BehaviorSubject<Query | undefined>;
   filters$: BehaviorSubject<Filter[] | undefined>;
-  getSerializedStateForChild: () => { savedVis: { params: { spec: string } } };
+  getSerializedStateForChild: () => {
+    savedVis: { params: { spec: string }; data: { searchSource: Record<string, unknown> } };
+  };
 }
 
 let parentApi: ParentApi | undefined;
@@ -63,5 +65,33 @@ describe('VisualizeVega', () => {
         meta: expect.objectContaining({ key: 'host.name', params: { query: 'a' } }),
       }),
     ]);
+  });
+
+  it('keeps the query and filters stored on the panel itself', async () => {
+    render(
+      <EuiProvider>
+        <InlineVisualization
+          services={services}
+          renderer="vega"
+          visualization={{
+            spec,
+            query: { expression: 'geo.dest : "CN"', language: 'kql' },
+            filters: [
+              { type: 'condition', condition: { field: 'host.name', operator: 'is', value: 'a' } },
+            ],
+          }}
+        />
+      </EuiProvider>
+    );
+
+    await waitFor(() => expect(parentApi).toBeDefined());
+    expect(parentApi?.getSerializedStateForChild().savedVis.data.searchSource).toEqual({
+      query: { query: 'geo.dest : "CN"', language: 'kuery' },
+      filter: [
+        expect.objectContaining({
+          meta: expect.objectContaining({ key: 'host.name', params: { query: 'a' } }),
+        }),
+      ],
+    });
   });
 });
